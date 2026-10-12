@@ -345,6 +345,7 @@
 
       <div class="tabs" style="margin-bottom:14px">
         <button id="adTabBookings" class="active">예약 관리</button>
+        <button id="adTabFollow">팔로업</button>
         <button id="adTabHours">근무시간</button>
         <button id="adTabExc">날짜 예외</button>
         <button id="adTabNew">대리 예약</button>
@@ -359,6 +360,13 @@
         <p class="muted">강사 권한으로 취소·일정변경을 할 수 있습니다. 24시간 규칙이 적용되지 않으며,
           취소 시 학생 크레딧은 항상 복구됩니다.</p>
         <div id="adminList"></div>
+      </div>
+
+      <!-- 팔로업 — 5회·10회 패키지를 다 쓰고 재구매·새 예약이 없는 학생 -->
+      <div id="adPanelFollow" class="hidden">
+        <p class="muted">5회·10회 패키지를 다 쓰고 아직 재구매나 새 예약이 없는 학생입니다.
+          재구매하거나 수업을 잡으면 자동으로 빠집니다. 마지막 수업 직후와 7일 뒤에 메일도 갑니다.</p>
+        <div id="followList"></div>
       </div>
 
       <!-- 2) 근무시간 드래그 편집 -->
@@ -1606,7 +1614,7 @@
 
     // ---- 관리자 서브탭 ----
     var AD_PANELS = {
-      adTabBookings: 'adPanelBookings', adTabHours: 'adPanelHours',
+      adTabBookings: 'adPanelBookings', adTabFollow: 'adPanelFollow', adTabHours: 'adPanelHours',
       adTabExc: 'adPanelExc', adTabNew: 'adPanelNew', adTabGrant: 'adPanelGrant',
       adTabB2b: 'adPanelB2b',
       adTabStudent: 'adPanelStudent', adTabDiag: 'adPanelDiag'
@@ -1617,6 +1625,7 @@
         document.getElementById(AD_PANELS[t]).classList.toggle('hidden', t !== tabId);
       });
       if (tabId === 'adTabBookings') loadAdminBookings();
+      if (tabId === 'adTabFollow') loadFollowups();
       if (tabId === 'adTabHours') loadHours();
       if (tabId === 'adTabExc') loadExceptions();
       if (tabId === 'adTabNew') loadProxyBooking();
@@ -1972,6 +1981,25 @@
           cb.className = 'btn danger sm'; cb.textContent = '취소';
           cb.onclick = function () { adminConfirmCancel(b); };
           actions.appendChild(rb); actions.appendChild(nb); actions.appendChild(cb);
+          el.appendChild(div);
+        });
+      }).catch(function () { el.innerHTML = '<p class="muted">불러오지 못했습니다.</p>'; });
+    }
+
+    function loadFollowups() {
+      var el = document.getElementById('followList');
+      el.innerHTML = '<p class="muted">…</p>';
+      App.call('adminListFollowups', App.getSession()).then(function (rows) {
+        if (!rows || !rows.length) { el.innerHTML = '<p class="muted">팔로업할 학생이 없습니다.</p>'; return; }
+        el.innerHTML = '';
+        rows.forEach(function (f) {
+          var mail = f.followed ? '메일 2회 발송' : (f.notified ? '메일 1회 발송' : '자동 메일 없음');
+          var div = document.createElement('div');
+          div.className = 'card lesson';
+          div.innerHTML =
+            '<div><div class="when">' + esc(f.name) + ' (' + esc(f.email) + ')</div>' +
+            '<div class="cat">' + esc(f.pack_label) + ' 소진 · 마지막 수업 ' + esc(f.last_label) +
+            ' (' + esc(f.days_since) + '일 전) · ' + esc(f.lang_label) + ' · ' + esc(mail) + '</div></div>';
           el.appendChild(div);
         });
       }).catch(function () { el.innerHTML = '<p class="muted">불러오지 못했습니다.</p>'; });
